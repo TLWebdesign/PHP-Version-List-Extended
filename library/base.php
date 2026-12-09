@@ -1,49 +1,6 @@
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
-<script src="https://cdn.jsdelivr.net/npm/table-sort-js@latest/table-sort.js" crossorigin="anonymous"></script>
-<style>
-#iframe-container {
-    width: 100%;
-}
-</style>
+<?php require_once __DIR__ . '/evo.php'; ?>
 <script>
-// Theme resolution logic: only use parent body's data-mode attribute
-function resolveTheme() {
-    var theme = 'light';
-
-    // Inherit theme from parent (DirectAdmin skin) using body data-mode only
-    try {
-        if (window.top && window.top !== window && window.top.document && window.top.document.body) {
-            var topBody = window.top.document.body;
-            var parentMode = topBody.getAttribute('data-mode');
-            if (parentMode) {
-                theme = parentMode;
-            }
-        }
-    } catch (e) {
-        // Ignore access errors and keep default
-    }
-
-    return theme;
-}
-function updateLinkTheme(theme) {
-    var links = document.querySelectorAll('a.link-dark, a.link-light');
-
-    Array.prototype.forEach.call(links, function (link) {
-        link.classList.remove('link-dark', 'link-light');
-
-        if (theme === 'dark') {
-            link.classList.add('link-light');
-        } else {
-            link.classList.add('link-dark');
-        }
-    });
-}
-
 document.addEventListener('DOMContentLoaded', function () {
-    var theme = resolveTheme();
-    document.documentElement.setAttribute('data-bs-theme', theme);
-    updateLinkTheme(theme);
-
     // Search / filter logic for the domains table
     var input = document.getElementById('domainsSearch');
     var table = document.getElementById('domainsTable');
@@ -84,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         Array.prototype.forEach.call(tbody.rows, function (row) {
             if (!q) {
-                row.classList.remove('d-none');
+                row.style.display = '';
                 return;
             }
 
@@ -99,37 +56,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 match = rowText.indexOf(q) !== -1;
             }
 
-            if (match) {
-                row.classList.remove('d-none');
-            } else {
-                row.classList.add('d-none');
-            }
+            row.style.display = match ? '' : 'none';
         });
     });
-
-    // Listen for theme changes in the parent (if applicable)
-    try {
-        if (window.top && window.top !== window && window.top.document && window.top.document.body) {
-            var topBody = window.top.document.body;
-            var observer = new MutationObserver(function (mutationsList) {
-                var newTheme = resolveTheme();
-                document.documentElement.setAttribute('data-bs-theme', newTheme);
-                updateLinkTheme(newTheme);
-            });
-            observer.observe(topBody, {
-                attributes: true,
-                attributeFilter: ['data-mode', 'class']
-            });
-        }
-    } catch (e) {
-        // Ignore errors
-    }
 });
 </script>
 <?php
 
 if (!function_exists('shell_exec')) {
-    echo '<div class="alert alert-danger"><strong>PHP Error:</strong> function shell_exec is not available or disabled.<br>Plugin can not be used until this function is available.</div>';
+    echo '<div class="evo-page">' . evoErrorHtml('<strong>PHP Error:</strong> function shell_exec is not available or disabled.<br>Plugin can not be used until this function is available.') . '</div>';
     return;
 }
 require_once dirname(__DIR__) . '/library/httpsocket.php';
@@ -253,12 +188,12 @@ function colorize($version)
         $allBranches[] = $supportedVersion['branch'];
 
         if (preg_match('/^' . $supportedVersion['branch'] . '/', $version)) {
-            // Bootstrap color classes
-            $class = 'fw-bold';
+            // Skin colour classes (EVO_UI in evo.php)
+            $class = 'font-semibold';
             if ($supportedVersion['status'] === 'security') {
-                $class .= ' text-warning';
+                $class .= ' ' . ui('warn');
             } elseif ($supportedVersion['status'] === 'stable') {
-                $class .= ' text-success';
+                $class .= ' ' . ui('ok');
             }
 
             $colorized = '<span class="' . $class . '">' . $version . '</span>';
@@ -273,7 +208,7 @@ function colorize($version)
         }
 
         if ((float)$version < (float)min($allBranches)) {
-            $colorized = '<span class="fw-bold text-danger">' . $version . '</span>';
+            $colorized = '<span class="font-semibold ' . ui('bad') . '">' . $version . '</span>';
         } else {
             $colorized = $version;
         }
@@ -563,15 +498,21 @@ filterListForCurrentUser($list);
  $viewUserInfo  = getDaUserInfo($currentDaUser);
  $isAdminView   = isset($viewUserInfo['usertype']) && $viewUserInfo['usertype'] === 'admin';
 ?>
-<h3 class="text-center">PHP version summary</h3>
-<p class="text-center text-muted mb-3">Including main domains and subdomains.</p>
-<div class="table-responsive px-3 mb-4 col-sm-6 mx-auto">
-    <table  id="statsTable" class="table table-striped table-hover table-sm">
+<div class="evo-page">
+<div class="flex flex-col gap-2 pb-4"><div class="<?= ui('title-bar') ?>"><h2 class="<?= ui('title') ?>">PHP Version List</h2></div></div>
+<div class="<?= ui('stack') ?>">
+
+<div class="<?= ui('section') ?>">
+    <h3 class="<?= ui('heading') ?>">PHP version summary</h3>
+    <p class="<?= ui('muted') ?>">Including main domains and subdomains.</p>
+</div>
+<div class="<?= ui('table-wrap') ?> max-w-2xl">
+    <table id="statsTable" class="<?= ui('table') ?>">
         <thead>
         <tr>
             <th scope="col">PHP Version</th>
-            <th scope="col" class="text-end">Usage</th>
-            <th scope="col" class="text-end">Percent</th>
+            <th scope="col" class="evo-num">Usage</th>
+            <th scope="col" class="evo-num">Percent</th>
         </tr>
         </thead>
 
@@ -589,42 +530,42 @@ filterListForCurrentUser($list);
             echo "
             <tr>
                 <td>{$version}</td>
-                <td class=\"text-end\">{$count}</td>
-                <td class=\"text-end\">{$percent}</td>
+                <td class=\"evo-num\">{$count}</td>
+                <td class=\"evo-num\">{$percent}</td>
             </tr>\n";
         }
 
         echo "
-            <tr>
-                <th scope=\"row\">Total</th>
-                <td class=\"text-end\">{$totalUsage}</td>
-                <td class=\"text-end\">" . ($totalUsage > 0 ? '100%' : '0%') . "</td>
+            <tr class=\"evo-total\">
+                <td>Total</td>
+                <td class=\"evo-num\">{$totalUsage}</td>
+                <td class=\"evo-num\">" . ($totalUsage > 0 ? '100%' : '0%') . "</td>
             </tr>\n";
         ?>
         </tbody>
     </table>
 </div>
 
-<h3 class="text-center">PHP version overview per domain</h3>
-<p class="text-center text-muted mb-3">Domains and subdomains as configured in DirectAdmin.</p>
-
-<div class="px-3 mb-2">
-    <input type="search"
-           id="domainsSearch"
-           class="form-control form-control-sm"
-           placeholder="Filter by user, reseller or domain (column search column-key:value)">
+<div class="<?= ui('section') ?>">
+    <h3 class="<?= ui('heading') ?>">PHP version overview per domain</h3>
+    <p class="<?= ui('muted') ?>">Domains and subdomains as configured in DirectAdmin.</p>
 </div>
 
-<div class="table-responsive px-3 mb-4">
-    <table id="domainsTable" class="table table-striped table-hover table-sm table-sort">
+<input type="search"
+       id="domainsSearch"
+       class="w-full max-w-2xl"
+       placeholder="Filter by user, reseller or domain (column search column-key:value)">
+
+<div class="<?= ui('table-wrap') ?>">
+    <table id="domainsTable" class="<?= ui('table') ?>" data-evo-sort>
         <thead>
         <tr>
-            <th scope="col" data-column-key="id">#</th>
+            <th scope="col" class="evo-num" data-column-key="id">#</th>
             <th scope="col" data-column-key="user">User</th>
             <?php if ($isAdminView) : ?>
                 <th scope="col" data-column-key="reseller">Reseller</th>
             <?php endif; ?>
-            <th scope="col" class="data-sort" data-column-key="domain">Domain</th>
+            <th scope="col" data-column-key="domain">Domain</th>
             <th scope="col" data-column-key="php">PHP</th>
             <th scope="col" data-column-key="php-version">PHP Version</th>
         </tr>
@@ -639,8 +580,8 @@ filterListForCurrentUser($list);
             foreach ($domains as $domain => $settings) {
                 $phpFlag = isset($settings['php']) ? $settings['php'] : 'ON';
                 $phpEnabled = ($phpFlag === 'ON')
-                    ? '<span class="text-success">ON</span>'
-                    : '<span class="text-danger fw-bold">OFF</span>';
+                    ? '<span class="' . ui('ok') . '">ON</span>'
+                    : '<span class="font-semibold ' . ui('bad') . '">OFF</span>';
 
                 $firstPhpId = isset($settings['php1_select']) ? $settings['php1_select'] : '1';
                 $firstPhp   = translateValueToVersion($phpFlag, $firstPhpId);
@@ -651,8 +592,8 @@ filterListForCurrentUser($list);
                 $domainEsc = htmlspecialchars($domain, ENT_QUOTES, 'UTF-8');
 
                 if ($isSubdomain) {
-                    // Show subdomains with a Bootstrap badge instead of a leading icon
-                    $domainDisplay = ' <span class="badge bg-secondary me-2">sub</span>' . $domainEsc;
+                    // Show subdomains with a badge instead of a leading icon
+                    $domainDisplay = '<span class="mr-2">' . evoBadge('sub') . '</span>' . $domainEsc;
                 } else {
                     $domainDisplay = $domainEsc;
                 }
@@ -660,11 +601,11 @@ filterListForCurrentUser($list);
                 // Emphasize the current DA user in the User column
                 $userEsc   = htmlspecialchars($user, ENT_QUOTES, 'UTF-8');
                 $userLabel = ($user === $currentDaUser)
-                    ? '<span class="fw-bold">' . $userEsc . '</span>'
+                    ? '<span class="font-semibold">' . $userEsc . '</span>'
                     : $userEsc;
 
                 // Build link to the DA user
-                $linkUser = '<a class="link-dark" href="/CMD_SHOW_USER?user=' . $userEsc . '" target="_blank">' . $userLabel . '</a>';
+                $linkUser = '<a href="/CMD_SHOW_USER?user=' . $userEsc . '" target="_blank">' . $userLabel . '</a>';
 
                 // Determine reseller name (admin view only)
                 $resellerEsc = '';
@@ -682,7 +623,7 @@ filterListForCurrentUser($list);
                     $resellerEsc = htmlspecialchars($resellerName, ENT_QUOTES, 'UTF-8');
                 }
 
-                $rowHtml = "<td>{$rowNumber}</td> <td>{$linkUser}</td>";
+                $rowHtml = "<td class=\"evo-num\">{$rowNumber}</td> <td>{$linkUser}</td>";
 
                 if ($isAdminView) {
                     $rowHtml .= " <td>{$resellerEsc}</td>";
@@ -698,4 +639,7 @@ filterListForCurrentUser($list);
         ?>
         </tbody>
     </table>
+</div>
+
+</div>
 </div>

@@ -1,6 +1,6 @@
 # PHP Version List Extended plugin for DirectAdmin
 
-This plugin provides a clean, Bootstrap-powered overview of all PHP versions used across domains and subdomains on a DirectAdmin server.  
+This plugin provides a clean overview, in DirectAdmin's own Evolution style, of all PHP versions used across domains and subdomains on a DirectAdmin server.  
 Features:
 
 * A summary table of the php versions in use with total counts and usage percentages
@@ -25,6 +25,9 @@ This version includes substantial rewrites and enhancements to support modern Di
 ---
 
 ## Changelog
+
+### Version 1.1.0
+* The page now uses DirectAdmin's own Evolution style instead of Bootstrap: `library/evo.php` loads the panel's stylesheets and colours (light/dark mode, the reseller's skin colours) into the plugin frame, and the page uses the skin's own table, badge and notice classes. Nothing is loaded from a CDN anymore (Bootstrap and table-sort-js are gone); sorting uses the skin's own sort markers. Outside the Evolution skin the page falls back to plain readable styling.
 
 ### Version 1.0.3
 * Improved installer and update script to check for correct folder name in case the package was renamed.
